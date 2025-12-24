@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Products Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    img {
+      width: 60px;
+    }
+    button {
+      cursor: pointer;
+    }
+    .error {
+      color: red;
+    }
+    .success {
+      color: green;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📦 Управление продуктами</h1>
+
+<h3>🔍 Поиск продукта по ID</h3>
+<input type="text" id="searchId" placeholder="Введите ID" />
+<button onclick="searchProduct()">Найти</button>
+
+<div id="searchResult"></div>
+
+<hr />
+
+<h3>📋 Список продуктов</h3>
+<p id="message"></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Название</th>
+      <th>Цена</th>
+      <th>Статус</th>
+      <th>Изображение</th>
+      <th>Действия</th>
+    </tr>
+  </thead>
+  <tbody id="productsTable"></tbody>
+</table>
+
+<script>
+  const API_URL = 'http://localhost:8000/products';
+  const tableBody = document.getElementById('productsTable');
+  const message = document.getElementById('message');
+
+  async function getProducts() {
+    try {
+      message.textContent = 'Загрузка...';
+
+      const response = await fetch(API_URL);
+      if (!response.ok) {
+        throw new Error('Ошибка при загрузке продуктов');
+      }
+
+      const products = await response.json();
+      renderProducts(products);
+      message.textContent = '';
+    } catch (error) {
+      message.textContent = error.message;
+      message.className = 'error';
+    }
+  }
+
+  function renderProducts(products) {
+    tableBody.innerHTML = '';
+
+    products.forEach(product => {
+      const row = document.createElement('tr');
+
+      row.innerHTML = `
+        <td>${product.id}</td>
+        <td>${product.title}</td>
+        <td>${product.price}</td>
+        <td>${product.status}</td>
+        <td><img src="${product.image}" alt="img" /></td>
+        <td>
+          <button onclick="deleteProduct('${product.id}')">❌ Удалить</button>
+        </td>
+      `;
+
+      tableBody.appendChild(row);
+    });
+  }
+
+  async function deleteProduct(id) {
+    const confirmDelete = confirm('Вы уверены, что хотите удалить продукт?');
+    if (!confirmDelete) return;
+
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        throw new Error('Ошибка при удалении');
+      }
+
+      message.textContent = 'Продукт успешно удален';
+      message.className = 'success';
+      getProducts();
+    } catch (error) {
+      message.textContent = error.message;
+      message.className = 'error';
+    }
+  }
+
+ async function searchProduct() {
+  const id = document.getElementById('searchId').value;
+  const resultDiv = document.getElementById('searchResult');
+
+  if (!id) return;
+
+  try {
+    resultDiv.textContent = 'Поиск...';
+
+    const response = await fetch(`${API_URL}/${id}`);
+
+    if (!response.ok) {
+      throw new Error('Продукт не найден');
+    }
+
+    const product = await response.json();
+
+    resultDiv.innerHTML = `
+      <h4>Найденный продукт:</h4>
+      <p><b>ID:</b> ${product.id}</p>
+      <p><b>Название:</b> ${product.title}</p>
+      <p><b>Описание:</b> ${product.description}</p>
+      <p><b>Цена:</b> ${product.price}</p>
+      <p><b>Статус:</b> ${product.status}</p>
+      <img src="${product.image}" width="120" />
+    `;
+  } catch (error) {
+    resultDiv.textContent = error.message;
+    resultDiv.className = 'error';
+  }
+}
+
+
+  
+  getProducts();
+</script>
+
+</body>
+</html>
